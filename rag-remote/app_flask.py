@@ -38,7 +38,7 @@ def initialize():
     if initialization_complete:
         return
     
-    logging.info("Initializing LLM and vector database...")
+    logger_one.info("Initializing LLM and vector database...")
     
     # raise Exception ("init exception test") # debug
     
@@ -71,12 +71,12 @@ def initialize():
             vector_store=vector_store, storage_context=storage_context)
         print ("✅ Loaded index from vector db:", MY_CONFIG.DB_URI )
 
-        logging.info("Successfully initialized LLM and vector database")
+        logger_one.info("Successfully initialized LLM and vector database")
     
         initialization_complete = True
     except Exception as e:
         initialization_complete = False
-        logging.error(f"Error initializing LLM and vector database: {str(e)}")
+        logger_one.error(f"Error initializing LLM and vector database: {str(e)}")
         raise (e)
         # return False
 ## -------------
@@ -110,6 +110,7 @@ def get_llm_response(message):
     Uses the initialized index for semantic search and LLM for response generation.
     """
     global vector_index, initialization_complete
+    logger_two.info("Message: " + message)
     
     # Check if LLM and index are initialized
     if vector_index is None or  initialization_complete is None:
@@ -131,29 +132,64 @@ def get_llm_response(message):
             response_text = str(response).strip()
         
     except Exception as e:
-        logging.error(f"Error getting LLM response: {str(e)}")
+        logger_one.error(f"Error getting LLM response: {str(e)}")
         response_text =  f"Sorry, I encountered an error while processing your request:\n{str(e)}"
         
     end_time = time.time()
     
     # add timing stat
     response_text += f"\n(time taken: {(end_time - start_time):.1f} secs)"
+    logger_two.info("Response: " + response_text)
     return response_text
     
 ## --- end: def get_llm_response():
 
 
+## Define a function to set up custom loggers
+def setup_logger(name, log_file, level=logging.INFO, format_string=None):
+    """Function to setup as many loggers as you want."""
+    # Get the logger object
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
+
+    # Define the formatter (use a default if none is provided)
+    if format_string is None:
+        format_string = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    formatter = logging.Formatter(format_string)
+
+    # Create a file handler and set its formatter
+    file_handler = logging.FileHandler(log_file, mode='a')
+    file_handler.setFormatter(formatter)
+    
+    # Add the handler to the logger
+    logger.addHandler(file_handler)
+    
+    # Optional: Add a stream handler to also log to the console
+    # stream_handler = logging.StreamHandler(sys.stdout)
+    # stream_handler.setFormatter(formatter)
+    # logger.addHandler(stream_handler)
+
+    return logger
+## -- end: def setup_logger()
     
 
 ## -------
 if __name__ == '__main__':
     # Configure logging
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    logger_one = setup_logger(
+        'app_flask_logger',
+        'workspace/app_flask.log'
     )
-    logging.info("App starting up...")
+    logger_one.info("App starting up...")
     
+    # Configure question answer logging
+    logger_two = setup_logger(
+        'question_answer_logger',
+        'workspace/question_answers.log'
+    )
+    pad = "   ***   "
+    logger_two.info(pad + "App started at " + time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()) + pad)
+
     # Initialize LLM and vector database
     try:
         initialize()
